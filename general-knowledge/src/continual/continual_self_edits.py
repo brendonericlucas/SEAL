@@ -29,6 +29,7 @@ d_0 through d_{r-1}.
 
 All artifacts are dumped to --output_dir.
 """
+
 import argparse
 import json
 import os
@@ -44,6 +45,7 @@ import requests
 import torch
 import zmq
 from peft import PeftModel
+from peft.tuners.lora import LoraLayer
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from ..utils import (
@@ -59,12 +61,23 @@ os.environ.setdefault("TRANSFORMERS_NO_ADVISORY_WARNINGS", "1")
 #                               Infra helpers                                 #
 ###############################################################################
 
+
 def _banner(msg: str):
     print("\n" + "=" * 80)
     print(msg)
     print("=" * 80 + "\n", flush=True)
 
-def _spawn_vllm(model: str, host: str, port: int, gpus: str, log_dir: Path, tag: str, lora_rank, max_model_len: int) -> subprocess.Popen:
+
+def _spawn_vllm(
+    model: str,
+    host: str,
+    port: int,
+    gpus: str,
+    log_dir: Path,
+    tag: str,
+    lora_rank,
+    max_model_len: int,
+) -> subprocess.Popen:
     """Launch vLLM (LoRA-enabled) and wait for /health."""
     cmd = [
         "vllm",
@@ -88,8 +101,9 @@ def _spawn_vllm(model: str, host: str, port: int, gpus: str, log_dir: Path, tag:
 
     log_dir.mkdir(parents=True, exist_ok=True)
     log_path = log_dir / f"vllm_{tag}.log"
-    proc = subprocess.Popen(cmd, env=env,
-                            stdout=log_path.open("w"), stderr=subprocess.STDOUT)
+    proc = subprocess.Popen(
+        cmd, env=env, stdout=log_path.open("w"), stderr=subprocess.STDOUT
+    )
 
     health = f"http://{host}:{port}/health"
     for _ in range(600):
@@ -105,7 +119,9 @@ def _spawn_vllm(model: str, host: str, port: int, gpus: str, log_dir: Path, tag:
     sys.exit("[vLLM] failed to start within timeout")
 
 
-def _spawn_inner_server(vllm_api: str, model: str, zmq_port: int, gpu: str, log_dir: Path, tag: str) -> subprocess.Popen:
+def _spawn_inner_server(
+    vllm_api: str, model: str, zmq_port: int, gpu: str, log_dir: Path, tag: str
+) -> subprocess.Popen:
     cmd = [
         sys.executable,
         "-m",
@@ -122,8 +138,9 @@ def _spawn_inner_server(vllm_api: str, model: str, zmq_port: int, gpu: str, log_
     env = os.environ.copy()
     env["CUDA_VISIBLE_DEVICES"] = gpu
     log_path = log_dir / f"inner_{tag}.log"
-    proc = subprocess.Popen(cmd, env=env,
-                            stdout=log_path.open("w"), stderr=subprocess.STDOUT)
+    proc = subprocess.Popen(
+        cmd, env=env, stdout=log_path.open("w"), stderr=subprocess.STDOUT
+    )
     return proc
 
 
@@ -151,16 +168,81 @@ def _send_round(sock, train_seqs: List[str], questions: List[Dict[str, str]], ar
     )
     return sock.recv_json()
 
+
+###############################################################################
+#                   Projection function for LoRA → merge                      #
+###############################################################################
+def _project_and_update_basis(
+    model: PeftModel,
+    basis_dict: dict[str, torch.Tensor],
+    tol: float = 1e-6,
+) -> None:
+    """Project each lora_A onto the orthogonal complement of prior steps, then update basis_dict."""
+    for name, module in model.named_modules():
+        if not isinstance(module, LoraLayer):
+            continue
+        for adapter_name in list(module.lora_A.keys()):
+            A_param = module.lora_A[adapter_name].weight  # (r, in_features)
+            key = f"{name}.{adapter_name}"
+            A_f32 = A_param.data.detach().to(device="cpu", dtype=torch.float32)
+
+            if key in basis_dict:
+                U = basis_dict[key]  # (in_features, m), orthonormal columns
+                A_proj = A_f32 - (A_f32 @ U) @ U.T
+            else:
+                U = None
+                A_proj = A_f32
+
+            # Write projected A back before merge_and_unload()
+            A_param.data.copy_(A_proj.to(device=A_param.device, dtype=A_param.dtype))
+
+            # Update orthonormal basis via SVD (skipping near-zero singular directions)
+            U_new, S_new, _ = torch.linalg.svd(A_proj.T, full_matrices=False)
+            V = U_new[:, S_new > tol]
+            if V.shape[1] == 0:
+                continue
+
+            if U is not None:
+                V = V - U @ (U.T @ V)
+                V, _ = torch.linalg.qr(V, mode="reduced")
+                basis_dict[key] = torch.cat([U, V], dim=1)
+            else:
+                basis_dict[key] = V
+
+
 ###############################################################################
 #                             LoRA → merge                                    #
 ###############################################################################
 
-def _merge_lora(base_path: str, adapter_path: Path, out_dir: Path) -> str:
+# def _merge_lora(base_path: str, adapter_path: Path, out_dir: Path) -> str:
+#     """Merge adapter_path into base_path and save to out_dir (returns str)."""
+#     _banner(f"[Merge] base={base_path} + adapter={adapter_path}")
+#     out_dir.mkdir(parents=True, exist_ok=True)
+#     base = AutoModelForCausalLM.from_pretrained(base_path, torch_dtype=torch.bfloat16)
+#     model = PeftModel.from_pretrained(base, str(adapter_path))
+#     model = model.merge_and_unload()
+#     model.save_pretrained(out_dir)
+#     AutoTokenizer.from_pretrained(base_path).save_pretrained(out_dir)
+#     torch.cuda.empty_cache()
+#     print(f"[Merge] saved → {out_dir}\n")
+#     return str(out_dir)
+
+
+def _merge_lora(
+    base_path: str,
+    adapter_path: Path,
+    out_dir: Path,
+    basis_dict: dict[str, torch.Tensor] | None = None,
+) -> str:
     """Merge adapter_path into base_path and save to out_dir (returns str)."""
     _banner(f"[Merge] base={base_path} + adapter={adapter_path}")
     out_dir.mkdir(parents=True, exist_ok=True)
     base = AutoModelForCausalLM.from_pretrained(base_path, torch_dtype=torch.bfloat16)
     model = PeftModel.from_pretrained(base, str(adapter_path))
+
+    if basis_dict is not None:
+        _project_and_update_basis(model, basis_dict)
+
     model = model.merge_and_unload()
     model.save_pretrained(out_dir)
     AutoTokenizer.from_pretrained(base_path).save_pretrained(out_dir)
@@ -168,11 +250,15 @@ def _merge_lora(base_path: str, adapter_path: Path, out_dir: Path) -> str:
     print(f"[Merge] saved → {out_dir}\n")
     return str(out_dir)
 
+
 ###############################################################################
 #                          One sequence (outer loop)                          #
 ###############################################################################
 
-def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[List[List[float]], List[List[float]]]:
+
+def run_one_sequence(
+    seq_idx: int, items: List[Dict[str, Any]], args
+) -> Tuple[List[List[float]], List[List[float]]]:
     """Run the incremental loop over items and return mean/std matrices."""
     K = len(items)
     R = K + 1
@@ -181,41 +267,57 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
     current_model_path = args.model  # evolves after each merge
 
     # -------- 0) Base-model row  (row 0 in mat_vals) ------------------
-    base_tag      = f"seq{seq_idx}_base"
+    base_tag = f"seq{seq_idx}_base"
     logs_step_dir = Path(args.output_dir) / "logs"
 
-    vllm = _spawn_vllm(current_model_path, "127.0.0.1", args.vllm_port, 
-                       args.vllm_gpus, logs_step_dir, base_tag, args.lora_rank, 2048)
+    vllm = _spawn_vllm(
+        current_model_path,
+        "127.0.0.1",
+        args.vllm_port,
+        args.vllm_gpus,
+        logs_step_dir,
+        base_tag,
+        args.lora_rank,
+        2048,
+    )
     vllm_api = f"http://127.0.0.1:{args.vllm_port}"
     set_vllm_api_url(vllm_api)
 
-    inner  = _spawn_inner_server(vllm_api, current_model_path,
-                                 args.zmq_port, args.inner_gpu,
-                                 logs_step_dir, base_tag)
+    inner = _spawn_inner_server(
+        vllm_api,
+        current_model_path,
+        args.zmq_port,
+        args.inner_gpu,
+        logs_step_dir,
+        base_tag,
+    )
     ctx, sock = _connect_zmq(args.zmq_port)
 
     for i, item in enumerate(items):
         eval_q = [
             {
-                "title":    item["title"],
-                "context":  item["context"],
+                "title": item["title"],
+                "context": item["context"],
                 "question": f"Topic: {item['title']}\n{q['question']}",
-                "answer":   q["answer"],
+                "answer": q["answer"],
             }
             for q in item["questions"]
         ]
 
         # send with empty train_sequences → no fine-tuning
-        rep_out  = _send_round(sock, [], eval_q, args)
-        correct  = rep_out["adapter_correct"]
-        acc      = sum(correct) / len(correct)
-        mat_vals[0][i].append(acc)          # row-0, col-i
+        rep_out = _send_round(sock, [], eval_q, args)
+        correct = rep_out["adapter_correct"]
+        acc = sum(correct) / len(correct)
+        mat_vals[0][i].append(acc)  # row-0, col-i
         print(f"    [base] d{i}: {acc:.3f}")
 
     # clean up
-    sock.send_json({"cmd": "shutdown"}); sock.recv_json()
-    sock.close(); ctx.term()
-    inner.terminate(); vllm.terminate()
+    sock.send_json({"cmd": "shutdown"})
+    sock.recv_json()
+    sock.close()
+    ctx.term()
+    inner.terminate()
+    vllm.terminate()
     vllm.wait()
     torch.cuda.empty_cache()
 
@@ -235,10 +337,26 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
         # ---------------- 1) spin up infra --------------------------------
         step_tag = f"seq{seq_idx}_step{k}"
         logs_step_dir = Path(args.output_dir) / "logs"
-        vllm = _spawn_vllm(current_model_path, "127.0.0.1", args.vllm_port, args.vllm_gpus, logs_step_dir, step_tag, args.lora_rank, max_model_len)
+        vllm = _spawn_vllm(
+            current_model_path,
+            "127.0.0.1",
+            args.vllm_port,
+            args.vllm_gpus,
+            logs_step_dir,
+            step_tag,
+            args.lora_rank,
+            max_model_len,
+        )
         vllm_api = f"http://127.0.0.1:{args.vllm_port}"
         set_vllm_api_url(vllm_api)
-        inner = _spawn_inner_server(vllm_api, current_model_path, args.zmq_port, args.inner_gpu, logs_step_dir, step_tag)
+        inner = _spawn_inner_server(
+            vllm_api,
+            current_model_path,
+            args.zmq_port,
+            args.inner_gpu,
+            logs_step_dir,
+            step_tag,
+        )
         zmq_ctx, zmq_sock = _connect_zmq(args.zmq_port)
 
         # ---------------- 2) self-edit completion --------------------------
@@ -259,7 +377,10 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
         completion = comp_resp.json()["choices"][0]["text"].strip()
 
         train_sequences = build_train_sequences(
-            completion or item["context"], item["context"], item["title"], split_newlines=True
+            completion or item["context"],
+            item["context"],
+            item["title"],
+            split_newlines=True,
         )
 
         # ---------------- 3) extend evaluation question list --------------
@@ -280,7 +401,7 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
         for i in range(k + 1):
             s, e = q_spans[i]
             acc = sum(correct[s:e]) / (e - s)
-            mat_vals[k+1][i].append(acc)
+            mat_vals[k + 1][i].append(acc)
         print([f"d{i}:{_stats.mean(mat_vals[k+1][i]):.3f}" for i in range(k + 1)])
 
         # ---------------- 5) grab adapter & merge into base ---------------
@@ -291,10 +412,16 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
         else:
             merged_dir = Path(args.output_dir) / f"merged_seq{seq_idx}_step{k}"
             prev_model_path = current_model_path
-            current_model_path = _merge_lora(current_model_path, adapter_path, merged_dir)
+            current_model_path = _merge_lora(
+                current_model_path, adapter_path, merged_dir
+            )
 
             # Clean up previous merge dir if it's not the original base
-            if k > 0 and Path(prev_model_path).is_dir() and str(prev_model_path).startswith(str(Path(args.output_dir))):
+            if (
+                k > 0
+                and Path(prev_model_path).is_dir()
+                and str(prev_model_path).startswith(str(Path(args.output_dir)))
+            ):
                 try:
                     shutil.rmtree(prev_model_path)
                     print(f"[Cleanup] removed previous merge dir {prev_model_path}")
@@ -303,23 +430,29 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
 
             # NEW: Also remove last step of previous sequence, if this is first step of current
             if k == 0 and seq_idx > 0:
-                prev_final_merge = Path(args.output_dir) / f"merged_seq{seq_idx - 1}_step{K - 1}"
+                prev_final_merge = (
+                    Path(args.output_dir) / f"merged_seq{seq_idx - 1}_step{K - 1}"
+                )
                 if prev_final_merge.exists():
                     try:
                         shutil.rmtree(prev_final_merge)
-                        print(f"[Cleanup] removed prior sequence's final merge dir {prev_final_merge}")
+                        print(
+                            f"[Cleanup] removed prior sequence's final merge dir {prev_final_merge}"
+                        )
                     except Exception as exc:
                         print(f"[Cleanup] failed to remove {prev_final_merge}: {exc}")
 
         # ---------------- 6) graceful shutdown ----------------------------
         try:
-            zmq_sock.send_json({"cmd": "shutdown"}); 
+            zmq_sock.send_json({"cmd": "shutdown"})
             msg = zmq_sock.recv_json()
             print(msg)
         except Exception:
             pass
-        zmq_sock.close(); zmq_ctx.term()
-        inner.terminate(); vllm.terminate()
+        zmq_sock.close()
+        zmq_ctx.term()
+        inner.terminate()
+        vllm.terminate()
         vllm.wait()
         torch.cuda.empty_cache()
 
@@ -343,34 +476,44 @@ def run_one_sequence(seq_idx: int, items: List[Dict[str, Any]], args) -> Tuple[L
 
     # ---------------- 8) aggregate mean/std over reps --------------------
     mean_mat: List[List[float]] = [[0.0] * K for _ in range(R)]
-    std_mat: List[List[float]]  = [[0.0] * K for _ in range(R)]
+    std_mat: List[List[float]] = [[0.0] * K for _ in range(R)]
     for r in range(R):
         cols = K if r == 0 else r
         for i in range(cols):
             vals = mat_vals[r][i]
-            if vals:                       # base row has all K cells,
+            if vals:  # base row has all K cells,
                 mean_mat[r][i] = _stats.mean(vals)
-                std_mat[r][i]  = _stats.stdev(vals) if len(vals) > 1 else 0.0
+                std_mat[r][i] = _stats.stdev(vals) if len(vals) > 1 else 0.0
     print("mean matrix:\n", json.dumps(mean_mat, indent=2))
     print("std matrix:\n", json.dumps(std_mat, indent=2))
     print("finished - matrices computed\n")
     return mean_mat, std_mat
 
+
 ###############################################################################
 #                                   CLI                                       #
 ###############################################################################
+
 
 def parse_args():
     p = argparse.ArgumentParser()
 
     # Dataset & sampling
     p.add_argument("--dataset", required=True)
-    p.add_argument("--n_sequences", type=int, default=1, help="How many independent sequences")
-    p.add_argument("--n_datapoints", type=int, default=8, help="Datapoints per sequence")
+    p.add_argument(
+        "--n_sequences", type=int, default=1, help="How many independent sequences"
+    )
+    p.add_argument(
+        "--n_datapoints", type=int, default=8, help="Datapoints per sequence"
+    )
 
     # Model & placement
     p.add_argument("--model", default="Qwen/Qwen2.5-7B")
-    p.add_argument("--gpus", default="0,1", help="Comma-separated list → first for vLLM, second for inner")
+    p.add_argument(
+        "--gpus",
+        default="0,1",
+        help="Comma-separated list → first for vLLM, second for inner",
+    )
     p.add_argument("--vllm_port", type=int, default=8001)
     p.add_argument("--zmq_port", type=int, default=5555)
 
@@ -389,13 +532,17 @@ def parse_args():
     p.add_argument("--gradient_accumulation_steps", type=int, default=1)
     p.add_argument("--end_mask_substring", default="")
 
-    p.add_argument("--output_dir", default="general-knowledge/results/continual_self_edits")
+    p.add_argument(
+        "--output_dir", default="general-knowledge/results/continual_self_edits"
+    )
     p.add_argument("--seed", type=int, default=42, help="Random seed")
     return p.parse_args()
+
 
 ###############################################################################
 #                             Top-level driver                                #
 ###############################################################################
+
 
 def main():
     args = parse_args()
@@ -412,7 +559,7 @@ def main():
         sys.exit("[!] n_datapoints exceeds dataset size")
 
     seq_matrices_mean: List[List[List[float]]] = []
-    seq_matrices_std:  List[List[List[float]]] = []
+    seq_matrices_std: List[List[List[float]]] = []
 
     for seq_idx in range(args.n_sequences):
         items = random.sample(full_data, args.n_datapoints)
@@ -424,7 +571,7 @@ def main():
     K = args.n_datapoints
     R = K + 1
     agg_mean = [[0.0] * K for _ in range(R)]
-    agg_std  = [[0.0] * K for _ in range(R)]
+    agg_std = [[0.0] * K for _ in range(R)]
     for r in range(R):
         cols = K if r == 0 else r
         for i in range(cols):
@@ -432,7 +579,8 @@ def main():
             agg_mean[r][i] = _stats.mean(vals)
             agg_std[r][i] = _stats.stdev(vals) if len(vals) > 1 else 0.0
 
-    out_dir = Path(args.output_dir); out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.output_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
     json.dump(
         {
             "mean_over_sequences": agg_mean,
