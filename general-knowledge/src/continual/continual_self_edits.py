@@ -536,6 +536,12 @@ def parse_args():
         "--output_dir", default="general-knowledge/results/continual_self_edits"
     )
     p.add_argument("--seed", type=int, default=42, help="Random seed")
+    p.add_argument(
+        "--orthogonal_merge",
+        action="store_true",
+        help="Project each LoRA's A matrix onto the orthogonal complement of prior steps before merging.",
+    )
+
     return p.parse_args()
 
 
