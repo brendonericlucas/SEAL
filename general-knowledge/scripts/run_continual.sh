@@ -1,15 +1,15 @@
 #!/bin/bash
 #SBATCH --job-name=continual
-#SBATCH --output=logs/%A_%x.log
+#SBATCH --output=/work/pi\_csc592\_uri\_edu/brendon\_lucas\_uri\_edu/SEAL/logs/%A\_%x.log
 #SBATCH --partition=uri-gpu,gpu
 #SBATCH --gres=gpu:2
+#SBATCH --nodes=1
 #SBATCH --mem=64G
 #SBATCH --time=06:00:00
 
 
 # -------- Environment ------------------------------------------------ #
-source ~/.bashrc
-conda activate seal_env
+source /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin
 
 
 WORK_DIR="/work/pi_csc592_uri_edu/brendon_lucas_uri_edu"
