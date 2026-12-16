@@ -260,6 +260,7 @@ def run_one_sequence(
     seq_idx: int, items: List[Dict[str, Any]], args
 ) -> Tuple[List[List[float]], List[List[float]]]:
     """Run the incremental loop over items and return mean/std matrices."""
+    basis_dict = {} if args.orthogonal_merge else None
     K = len(items)
     R = K + 1
     mat_vals: List[List[List[float]]] = [[[] for _ in range(K)] for _ in range(R)]
@@ -412,8 +413,11 @@ def run_one_sequence(
         else:
             merged_dir = Path(args.output_dir) / f"merged_seq{seq_idx}_step{k}"
             prev_model_path = current_model_path
+            # current_model_path = _merge_lora(
+            #     current_model_path, adapter_path, merged_dir
+            # )
             current_model_path = _merge_lora(
-                current_model_path, adapter_path, merged_dir
+                current_model_path, adapter_path, merged_dir, basis_dict=basis_dict
             )
 
             # Clean up previous merge dir if it's not the original base
