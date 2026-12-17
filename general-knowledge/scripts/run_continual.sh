@@ -79,6 +79,12 @@ fi
 
 # -------- Launch Driver ---------------------------------------------- #
 echo "Starting continual self-edits driver (INDEX=${INDEX}, ORTHOGONAL_MERGE=${ORTHOGONAL_MERGE}) on GPU ${PY_DRIVER_GPU}"
+export PYTHONUNBUFFERED=1
+python3 -u -c "import torch, vllm; print('CUDA ok:', torch.cuda.is_available(), 'GPUs:', torch.cuda.device_count())"
+timeout 120s vllm serve Qwen/Qwen2.5-7B --host 127.0.0.1 --port 8001 --max-model-len 2048 --enable-lora --max-lora-rank 32 --trust-remote-code 2>&1
+echo "vllm exit code: $?"
+exit 1
+
 python3 -u -m general-knowledge.src.continual.continual_self_edits \
     --dataset "${DATASET}" \
     --model "${MODEL_NAME}" \

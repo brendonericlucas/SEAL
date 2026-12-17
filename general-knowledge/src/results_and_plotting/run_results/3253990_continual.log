@@ -1,0 +1,614 @@
+Starting continual self-edits driver (INDEX=1, ORTHOGONAL_MERGE=true) on GPU 1
+
+================================================================================
+[Args] {
+  "dataset": "general-knowledge/data/squad_val.json",
+  "n_sequences": 2,
+  "n_datapoints": 8,
+  "model": "Qwen/Qwen2.5-7B",
+  "gpus": "0,1",
+  "vllm_port": 8002,
+  "zmq_port": 5556,
+  "temperature": 1.0,
+  "top_p": 0.95,
+  "max_tokens": 8192,
+  "lora_rank": 32,
+  "lora_alpha": 64,
+  "lora_dropout": 0.0,
+  "finetune_epochs": 10,
+  "finetune_lr": 0.001,
+  "batch_size": 1,
+  "gradient_accumulation_steps": 1,
+  "end_mask_substring": "",
+  "output_dir": "/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1",
+  "seed": 42,
+  "orthogonal_merge": true
+}
+================================================================================
+
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve Qwen/Qwen2.5-7B --host 127.0.0.1 --port 8002 --max-model-len 2048 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model Qwen/Qwen2.5-7B --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+    [base] d0: 0.400
+    [base] d1: 0.500
+    [base] d2: 0.750
+    [base] d3: 0.000
+    [base] d4: 0.800
+    [base] d5: 0.000
+    [base] d6: 0.000
+    [base] d7: 0.200
+[Seq 0] Step 0/7 - Southern California
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve Qwen/Qwen2.5-7B --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model Qwen/Qwen2.5-7B --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.800']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=Qwen/Qwen2.5-7B + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 89.13it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step0
+
+{'status': 'bye'}
+[Seq 0] Step 1/7 - Warsaw
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step0 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step0 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.800', 'd1:0.600']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step0 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 47.30it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step1
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step0
+{'status': 'bye'}
+[Seq 0] Step 2/7 - American Broadcasting Company
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step1 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step1 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.400', 'd1:0.700', 'd2:0.500']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step1 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 70.04it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step2
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step1
+{'status': 'bye'}
+[Seq 0] Step 3/7 - Victoria and Albert Museum
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step2 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step2 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.600', 'd2:0.500', 'd3:0.000']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step2 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 58.27it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step3
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step2
+{'status': 'bye'}
+[Seq 0] Step 4/7 - Geology
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step3 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step3 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.400', 'd1:0.600', 'd2:0.250', 'd3:0.000', 'd4:0.400']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step3 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 72.28it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step4
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step3
+{'status': 'bye'}
+[Seq 0] Step 5/7 - Huguenot
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step4 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step4 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.400', 'd1:0.600', 'd2:0.250', 'd3:0.000', 'd4:0.400', 'd5:0.800']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step4 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 65.22it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step5
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step4
+{'status': 'bye'}
+[Seq 0] Step 6/7 - Martin Luther
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step5 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step5 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.400', 'd1:0.600', 'd2:0.500', 'd3:0.000', 'd4:0.600', 'd5:0.600', 'd6:0.400']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step5 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 91.66it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step6
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step5
+{'status': 'bye'}
+[Seq 0] Step 7/7 - Martin Luther
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step6 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step6 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.400', 'd1:0.500', 'd2:0.500', 'd3:0.000', 'd4:0.600', 'd5:0.600', 'd6:0.200', 'd7:0.600']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step6 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 80.71it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step7
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step6
+{'status': 'bye'}
+[Cleanup] removed final merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq0_step7
+[Cleanup] removed temporary adapter dir models/tmp_5556_inner_TTT_0
+mean matrix:
+ [
+  [
+    0.4,
+    0.5,
+    0.75,
+    0.0,
+    0.8,
+    0.0,
+    0.0,
+    0.2
+  ],
+  [
+    0.8,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.8,
+    0.6,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.4,
+    0.7,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.6,
+    0.6,
+    0.5,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.4,
+    0.6,
+    0.25,
+    0.0,
+    0.4,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.4,
+    0.6,
+    0.25,
+    0.0,
+    0.4,
+    0.8,
+    0.0,
+    0.0
+  ],
+  [
+    0.4,
+    0.6,
+    0.5,
+    0.0,
+    0.6,
+    0.6,
+    0.4,
+    0.0
+  ],
+  [
+    0.4,
+    0.5,
+    0.5,
+    0.0,
+    0.6,
+    0.6,
+    0.2,
+    0.6
+  ]
+]
+std matrix:
+ [
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ],
+  [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+  ]
+]
+finished - matrices computed
+
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve Qwen/Qwen2.5-7B --host 127.0.0.1 --port 8002 --max-model-len 2048 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model Qwen/Qwen2.5-7B --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+    [base] d0: 0.400
+    [base] d1: 0.000
+    [base] d2: 0.000
+    [base] d3: 0.000
+    [base] d4: 0.600
+    [base] d5: 0.400
+    [base] d6: 1.000
+    [base] d7: 0.000
+[Seq 1] Step 0/7 - Chloroplast
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve Qwen/Qwen2.5-7B --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model Qwen/Qwen2.5-7B --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.800']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=Qwen/Qwen2.5-7B + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 95.55it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step0
+
+{'status': 'bye'}
+[Seq 1] Step 1/7 - Normans
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step0 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step0 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.500']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step0 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 114.34it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step1
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step0
+{'status': 'bye'}
+[Seq 1] Step 2/7 - Normans
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step1 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step1 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.000', 'd2:0.333']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step1 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 74.32it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step2
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step1
+{'status': 'bye'}
+[Seq 1] Step 3/7 - Martin Luther
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step2 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step2 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.000', 'd2:0.000', 'd3:0.200']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step2 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 92.04it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step3
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step2
+{'status': 'bye'}
+[Seq 1] Step 4/7 - Black Death
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step3 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step3 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.000', 'd2:0.333', 'd3:0.200', 'd4:0.400']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step3 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 80.24it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step4
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step3
+{'status': 'bye'}
+[Seq 1] Step 5/7 - Newcastle upon Tyne
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step4 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+
+================================================================================
+[Inner] launching on GPU 1, ZMQ :5556
+$ /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/SEAL/seal_env/bin/python3 -m general-knowledge.src.inner.TTT_server --vllm_api_url http://127.0.0.1:8002 --model /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step4 --zmq_port 5556 --keep_adapter_dir
+================================================================================
+
+['d0:0.600', 'd1:0.000', 'd2:0.333', 'd3:0.200', 'd4:0.200', 'd5:0.600']
+[Merge] adapter path: models/tmp_5556_inner_TTT_0/final_adapter
+
+================================================================================
+[Merge] base=/work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step4 + adapter=models/tmp_5556_inner_TTT_0/final_adapter
+================================================================================
+
+Loading checkpoint shards:   0%|          | 0/4 [00:00<?, ?it/s]Loading checkpoint shards: 100%|██████████| 4/4 [00:00<00:00, 84.35it/s]
+[Merge] saved → /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step5
+
+[Cleanup] removed previous merge dir /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step4
+{'status': 'bye'}
+[Seq 1] Step 6/7 - Normans
+
+================================================================================
+[vLLM] launching on GPU(s) 0 → :8002
+$ vllm serve /work/pi_csc592_uri_edu/brendon_lucas_uri_edu/seal_results/run1/merged_seq1_step5 --host 127.0.0.1 --port 8002 --max-model-len 10240 --enable-lora --max-lora-rank 32 --trust-remote-code
+================================================================================
+
+[2026-12-16T16:01:25.029] error: *** JOB 3253990 ON uri-gpu010 CANCELLED AT 2026-12-16T16:01:25 DUE TO TIME LIMIT ***

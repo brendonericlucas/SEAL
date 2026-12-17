@@ -106,7 +106,7 @@ def _spawn_vllm(
     )
 
     health = f"http://{host}:{port}/health"
-    for _ in range(600):
+    for _ in range(3600):
         if proc.poll() is not None:
             sys.exit(f"[vLLM] crashed (exit {proc.returncode})")
         try:
@@ -361,7 +361,7 @@ def run_one_sequence(
         zmq_ctx, zmq_sock = _connect_zmq(args.zmq_port)
 
         # ---------------- 2) self-edit completion --------------------------
-        prompt = make_prompt(item["title"], item["context"], instruct_model=False)
+        prompt = make_prompt(item["title"], item["context"], instruct_model=False, prompt_key="implications")
         comp_resp = requests.post(
             f"{vllm_api}/v1/completions",
             json={
